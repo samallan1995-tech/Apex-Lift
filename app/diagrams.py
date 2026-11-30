@@ -7,8 +7,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 REG = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-BG, INK, SOFT = (255, 255, 255), (20, 20, 20), (110, 110, 110)
-ACCENTS = [(250, 199, 40), (20, 20, 20), (120, 120, 120), (250, 199, 40), (60, 60, 60)]  # yellow + inks
+BG, INK, SOFT = (250, 244, 232), (28, 36, 64), (110, 118, 140)
+ACCENTS = [(250, 190, 50), (38, 166, 154), (239, 108, 90), (250, 190, 50), (92, 107, 192)]  # mustard, teal, coral
 
 
 def _ease(x):
@@ -171,7 +171,7 @@ def _brain(d, W, H, s, t, u):
     bh = bw * 0.72
     bx = W * (0.19 if vertical else 0.08)
     by = H * (0.17 if vertical else 0.22)
-    pink, line = (255, 255, 255), (20, 20, 20)
+    pink, line = (255, 236, 214), (28, 36, 64)
     d.ellipse((bx, by, bx + bw, by + bh * 0.85), fill=pink, outline=line, width=4)
     d.ellipse((bx + bw * 0.62, by + bh * 0.62, bx + bw * 0.95, by + bh * 0.92), fill=(240, 240, 240), outline=line, width=4)
     d.rounded_rectangle((bx + bw * 0.56, by + bh * 0.75, bx + bw * 0.66, by + bh * 1.05), radius=12, fill=(240, 240, 240),

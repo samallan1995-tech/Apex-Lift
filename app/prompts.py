@@ -11,17 +11,19 @@ CHANNEL_BRIEF = os.getenv("CHANNEL_BRIEF") or (
 )
 
 IMAGE_STYLE = os.getenv("IMAGE_STYLE") or (
-    "simple hand-drawn cartoon in clean black ink line art on a plain white background, confident wobbly pen "
-    "strokes, minimal detail, no shading, lots of white space, with ONE accent colour (warm yellow) used only to "
-    "highlight the key object, like an editorial cartoon. No text, no letters, no logos, no watermarks"
+    "polished modern 2D animation still, bold colourful flat vector illustration with soft shading and gentle "
+    "gradients, a full detailed background environment (a real room, street, office or landscape, never a blank "
+    "background), cinematic composition with depth, warm rich palette of deep navy, teal, coral and mustard "
+    "yellow, clean shapes, high detail, like a premium YouTube explainer channel. ABSOLUTELY NO TEXT: no words, "
+    "letters, numbers, labels, signs, captions, logos or watermarks anywhere in the image"
 )
 
 # One consistent host. Change his look with /set HOST_LOOK <new description>
-HOST_NAME = os.getenv("HOST_NAME", "Stickman")
+HOST_NAME = os.getenv("HOST_NAME", "Max")
 HOST_LOOK = os.getenv("HOST_LOOK") or (
-    "an original hand-drawn stick-figure man: perfectly round head, two small dot eyes, very expressive eyebrows, "
-    "a simple line mouth, three short messy hair strands sticking up on top, thin straight black line body, arms "
-    "and legs, small oval hands and feet, always drawn in the same clean black ink line style"
+    "an original friendly cartoon man with a simple rounded design: big round head with warm peach skin, two "
+    "large expressive dot eyes, bold expressive eyebrows, a small messy tuft of dark brown hair, a mustard-yellow "
+    "hoodie, navy trousers and white trainers, slim rounded limbs, drawn in the same clean flat vector style"
 )
 CREW = {HOST_NAME: (HOST_LOOK, "every topic")}  # kept as a 'crew of one' so the rest of the code stays simple
 LEAD = HOST_NAME
@@ -29,8 +31,8 @@ CAST = f"  - {HOST_NAME}: {HOST_LOOK}."
 MASCOT = f"{HOST_NAME}, {HOST_LOOK}"
 
 MASCOT_SHEET = ("Character model sheet of ONE character: {mascot}. Show the same character four times side by side: "
-                "standing waving and smiling, thinking with hand on chin and a question mark, shocked with wide "
-                "eyes, and pointing excitedly. Plain white background. " + IMAGE_STYLE)
+                "standing waving and smiling, thinking with hand on chin, shocked with wide "
+                "eyes, and pointing excitedly. Plain soft cream background, no text. " + IMAGE_STYLE)
 
 TRUSTED = ("peer-reviewed studies (journal pages, PubMed, DOI links), the NHS (nhs.uk), UK or international "
            "universities (.ac.uk, .edu), or official health/science bodies (NIH, WHO, NICE, gov.uk, APA, Cochrane)")
@@ -84,18 +86,20 @@ Structure:
 4. The practical takeaway, explained so someone could actually do it today.
 5. A short warm sign-off with a subscribe ask that fits the joke of the video.
 
-Voice and style: talk to "you". Short, natural spoken sentences that sound good read aloud. Vary rhythm.
+Voice and style: talk to "you". Plain English a curious 12-year-old could follow: no jargon (if a technical
+term is unavoidable, explain it in the same sentence with an everyday comparison). Short, natural spoken sentences that sound good read aloud. Vary rhythm.
 Each sentence must follow logically from the one before - no non-sequiturs, no repeating the same point.
 Humour: dry, clever British wit woven through (roughly every 30-40 seconds): wry asides, absurdly specific
 comparisons, gently roasting how our brains behave, self-aware narrator moments. Jokes must arise naturally
 from the topic, be clearly jokes, never distort a fact, and never mock mental illness, struggles, looks or
 groups of people. Never write meta labels like "plot twist", "running gag", "open loop" or "fun fact".
 
-Visuals: the on-screen star is a stick-figure man who plays "you" (the viewer) acting out the story. NEVER
+Visuals: the on-screen star is a cartoon man who plays "you" (the viewer) acting out the story. NEVER
 mention him or name him in the narration. Split the narration into scenes of 1-3 sentences ({scenes} or so).
 For each scene choose:
-- "visual": "image" with "image_prompt": one clear, specific, funny picture that acts out the line. If the
-  stick man is in it set "mascot": true and give him a clear expression and action. Simple objects/symbols
+- "visual": "image" with "image_prompt": one clear, specific, funny picture that acts out the line in a real
+  setting with a full background. Describe only things and actions, never any writing, labels or numbers. If the
+  host is in it set "mascot": true and give him a clear expression and action. Real scenes with objects
   otherwise. Never real people, brands, logos or recognisable characters.
 - "visual": "diagram" ONLY when the line contains a number, a comparison, steps or brain regions taken from
   the pack, with "diagram" set to one of:
@@ -107,14 +111,14 @@ For each scene choose:
   Use diagrams for roughly 1 scene in 5.
 - "onscreen": for some image scenes, a punchy 2-5 word caption; otherwise "".
 - "chapter": a short chapter title on the first scene of each act (first scene = "Intro"), otherwise "".
-The stick man should appear in about half the image scenes, including the first and last scene.
+The host should appear in about half the image scenes, including the first and last scene.
 
 Also write a stand-alone 40-55 second vertical Short (110-140 words, 5-8 scenes, same scene format) that opens
 with the most surprising fact in the first sentence and lands one good joke.
 
 Return ONLY JSON:
 {{"titles": ["3 options, max 60 characters, specific and curiosity-driven, never misleading"],
- "thumbnail_text": "2-4 punchy words", "thumbnail_prompt": "one bold, simple, funny image with the stick man reacting big",
+ "thumbnail_text": "2-4 punchy words", "thumbnail_prompt": "one bold, simple, funny image with the cartoon host reacting big",
  "description": "2-3 sentence summary", "tags": ["8-12 tags"],
  "scenes": [{{"narration": "...", "facts": ["F1"], "visual": "image", "image_prompt": "...", "diagram": null,
              "mascot": true, "onscreen": "", "chapter": "Intro"}}],
@@ -135,8 +139,9 @@ SCRIPT:
 
 POLISH = """You are the editor. Read this whole script aloud in your head and improve it:
 - every sentence must follow logically from the previous one; fix anything confusing or clunky
+- replace jargon with plain everyday words (a curious 12-year-old must follow every line)
 - cut repetition; sharpen jokes that fall flat, remove ones that don't fit; keep it warm and witty
-- the narration must never mention or name the stick man
+- the narration must never mention or name the cartoon host
 - keep every fact exactly as supported by the FACT PACK and keep the "facts" ids on each scene
 - keep the length (at least {need} words) and the same JSON format, scenes, visuals and diagrams
 Return ONLY the improved JSON.

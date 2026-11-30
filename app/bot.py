@@ -89,7 +89,7 @@ def mascot_ref(name=prompts.LEAD, force=False):
     """A mascot's master picture. Made once, then every scene copies them from it so they never change."""
     name = name if name in prompts.CREW else prompts.LEAD
     os.makedirs(MASCOT_DIR, exist_ok=True)
-    path = os.path.join(MASCOT_DIR, f"{name}.png")
+    path = os.path.join(MASCOT_DIR, f"{name}-v2.png")  # v2 = colour style; old host is redrawn once
     if force or not os.path.exists(path):
         desc, topics = prompts.CREW[name]
         with open(path, "wb") as f:
