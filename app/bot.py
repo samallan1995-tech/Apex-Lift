@@ -687,6 +687,11 @@ def apply_update(doc):
         if not names or any(not n.startswith("app") or ".." in n for n in names):
             return say("❌ That doesn't look like a factory update – nothing changed.")
         t.extractall("/srv", filter="data")
+    save(state)
+    try:  # tell Telegram this message is done, so it isn't handed to the bot again after the restart
+        requests.get(f"{TG}/getUpdates", params={"offset": state.get("offset", 0), "timeout": 0}, timeout=20)
+    except Exception:
+        pass
     say(f"✅ Update installed ({len(names)} files). Restarting – back in about 20 seconds.")
     time.sleep(2)
     os._exit(0)
@@ -739,12 +744,13 @@ def main():
     threading.Thread(target=worker, daemon=True).start()
     threading.Thread(target=scheduler, daemon=True).start()
     print("Factory running.")
-    offset = 0
     while True:
         try:
+            offset = state.get("offset", 0)
             res = requests.get(f"{TG}/getUpdates", params={"timeout": 50, "offset": offset}, timeout=60).json()
             for u in res.get("result", []):
-                offset = u["update_id"] + 1
+                state["offset"] = u["update_id"] + 1  # remembered on disk, so a restart never repeats a message
+                save(state)
                 if "message" in u:
                     handle_message(u["message"])
                 elif "callback_query" in u:
