@@ -2,12 +2,17 @@
 import os
 
 CHANNEL_BRIEF = os.getenv("CHANNEL_BRIEF") or (
-    "Channel: The Resilient Mind. Niche: the brain, learning, how-to guides and motivation. Main format: fast, "
-    "punchy explainers that take a moment trending on X right now and explain the brain or psychology behind it "
-    "(why everyone is obsessed with X, why that viral clip makes us feel Y, how to actually learn Z faster). "
-    "Audience: UK first, understandable anywhere in the English-speaking world. Tone: curious, warm, plain English, "
-    "quick pace, one genuine 'wait, really?' moment every minute. Every video takes a clear point of view and ends "
-    "with one practical thing the viewer can try today. Educational, never medical advice."
+    "Channel: The Resilient Mind - 'the stuff your brain can't believe'. Mind-blowing, true, research-backed "
+    "videos about the brain, the body, human behaviour, money and the world, told with dry British wit. Formats "
+    "we rotate between: UNBELIEVABLE FACTS (true things that sound fake), WHAT IF (science-based scenarios like "
+    "'what if you never slept', 'what if everyone stopped using cash' - grounded in real research), MONEY MIND "
+    "(the psychology and hard facts of money: why we overspend, how compound interest really works, scams and "
+    "how they hook your brain - general education only, never personal investment advice or tips on specific "
+    "products), MYTHS BUSTED, WHY DO WE... (everyday behaviour explained), TRENDING EXPLAINED (a moment everyone "
+    "is talking about on X, and the science behind it) and HOW TO (learning, focus, habits, motivation). "
+    "Audience: UK first, understandable anywhere. Tone: curious, warm, plain English, quick pace, a genuine "
+    "'wait, really?' moment every minute, ending with one thing the viewer can try or think about today. "
+    "Educational, never medical or financial advice."
 )
 
 IMAGE_STYLE = os.getenv("IMAGE_STYLE") or (
@@ -35,21 +40,23 @@ MASCOT_SHEET = ("Character model sheet of ONE character: {mascot}. Show the same
                 "eyes, and pointing excitedly. Plain soft cream background, no text. " + IMAGE_STYLE)
 
 TRUSTED = ("peer-reviewed studies (journal pages, PubMed, DOI links), the NHS (nhs.uk), UK or international "
-           "universities (.ac.uk, .edu), or official health/science bodies (NIH, WHO, NICE, gov.uk, APA, Cochrane)")
+           "universities (.ac.uk, .edu), official science bodies (NIH, WHO, NICE, NASA, APA, Cochrane), and for money "
+           "topics official sources (Bank of England, FCA, MoneyHelper, ONS, gov.uk, IFS, OECD, IMF, central banks)")
 
 RESEARCH = """You find video topics for a YouTube channel.
 {brief}
 
-Give 8 ideas, ranked best first:
-- 4 EVERGREEN: questions lots of people genuinely type into YouTube/Google about the brain, learning, habits,
-  memory, focus or motivation (check with search that people really ask it and that strong research answers it).
-- 4 TRENDING: something specific people are talking about on X or in the news this week (name the actual
-  post, person, clip or study and roughly when), where real research explains the brain/psychology behind it.
+Give 8 ideas, ranked best first, and make them VARIED - at most 2 from any one format and never two on the
+same subject. Cover at least 5 different formats from: unbelievable facts, what if, money mind, myths busted,
+why do we..., trending explained, how to. At least 2 must be trending (something specific people are talking
+about on X or in the news this week - name the post, person, clip or event and roughly when) and at least 2
+must be questions lots of people genuinely search for (check with search). Spread across subjects: brain,
+body, behaviour, money, space/nature/the world, history of human habits. Titles should make people NEED to click.
 A good idea has: a concrete, specific hook (names, numbers, a real moment); a surprising answer backed by
 peer-reviewed research; a practical takeaway. Reject vague or forced ideas.
 Avoid: diagnosing conditions, medication, self-harm or suicide, eating disorders, politics, tragedies,
-mocking private people. {avoid}
-Return ONLY JSON: {{"ideas": [{{"title": "...", "type": "evergreen|trending", "hook": "the specific opening",
+mocking private people, specific investment or crypto tips, get-rich-quick claims. {avoid}
+Return ONLY JSON: {{"ideas": [{{"title": "...", "type": "format name", "hook": "the specific opening",
 "why_now": "evidence people care: the trend or what people search", "angle": "the research answer in one line",
 "interest": "high|medium|low"}}]}}"""
 
@@ -68,7 +75,8 @@ Return ONLY JSON: {{"hook": {{"text": "...", "source": {{"title": "...", "url": 
  "big_question": "the one question the video answers", "takeaway": "one practical thing to try"}}"""
 
 WRITE = """You are a top YouTube scriptwriter (think the clarity of Kurzgesagt, the warmth of a great podcast
-host, the dry wit of a British panel show). Write a {minutes}-minute video: {words} words of narration in total
+host, the dry wit of a British panel show). Money topics: general education only - never tell the viewer
+what to buy, sell or invest in; mention once, lightly, that it isn't financial advice. Write a {minutes}-minute video: {words} words of narration in total
 (count them - under {min_words} words is a failure).
 {brief}
 

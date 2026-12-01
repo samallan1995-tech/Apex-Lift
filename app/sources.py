@@ -11,7 +11,9 @@ TRUSTED_ENDINGS = (
     "tandfonline.com", "sagepub.com", "frontiersin.org", "plos.org", "journals.plos.org", "pnas.org", "apa.org",
     "psycnet.apa.org", "academic.oup.com", "cambridge.org", "royalsocietypublishing.org", "elifesciences.org",
     "mdpi.com", "karger.com", "ox.ac.uk", "cam.ac.uk", "ucl.ac.uk", "kcl.ac.uk",
-    "ons.gov.uk", "rcpsych.ac.uk", "bps.org.uk", "mpg.de",
+    "ons.gov.uk", "rcpsych.ac.uk", "bps.org.uk", "mpg.de", "nasa.gov", "esa.int", "noaa.gov", "nber.org",
+    "bankofengland.co.uk", "fca.org.uk", "moneyhelper.org.uk", "ifs.org.uk", "oecd.org", "imf.org",
+    "worldbank.org", "federalreserve.gov", "ecb.europa.eu", "bis.org", "stlouisfed.org", "nationalarchives.gov.uk",
 )
 UA = {"User-Agent": "Mozilla/5.0 (compatible; ResilientMindFactCheck/1.0)"}
 _cache = {}

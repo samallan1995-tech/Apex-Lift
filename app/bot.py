@@ -67,13 +67,15 @@ def say(text, buttons=None):
 # ---------- the weekly idea hunt ----------
 def research():
     say("🔎 Looking for this week's ideas…")
-    avoid = "Already made, don't repeat: " + "; ".join(state["made"][-40:]) if state["made"] else ""
+    seen = state["made"][-30:] + state.get("suggested", [])[-40:]
+    avoid = "Already made or suggested recently - don't repeat these or their subjects: " + "; ".join(seen) if seen else ""
     out = ai.ask(prompts.RESEARCH.format(brief=prompts.CHANNEL_BRIEF, avoid=avoid),
                  "Find this week's ideas.", search=True)
     for idea in out["ideas"][:8]:
         iid = uuid.uuid4().hex[:8]
         state["ideas"][iid] = idea
-        say(f"💡 {idea['title']}\n\nHook: {idea.get('hook', '')}\nWhy now: {idea.get('why_now', '')}"
+        state.setdefault("suggested", []).append(idea["title"])
+        say(f"💡 [{idea.get('type', 'idea')}] {idea['title']}\n\nHook: {idea.get('hook', '')}\nWhy now: {idea.get('why_now', '')}"
             f"\nInterest: {idea.get('interest', '?')}",
             [[{"text": "✅ Make this", "callback_data": f"mk:{iid}"}]])
     state["last_research"] = datetime.now(TZ).date().isoformat()
@@ -387,7 +389,7 @@ def make_video(jid):
                         + (f"\n\n{chap}" if chap else "")
                         + ("\n\nSources:\n" + "\n".join(src) if src else "")
                         + "\n\nEducational content, not medical advice. If you're struggling, talk to your GP "
-                          "or call NHS 111.")
+                          "or call NHS 111. Nothing in this video is financial advice.")
     thumb_src = os.path.join(workdir, "thumb_src.jpg")
     with open(thumb_src, "wb") as f:
         f.write(picture({"image_prompt": s["thumbnail_prompt"], "mascot": True}, "16:9", host))
