@@ -86,13 +86,18 @@ Never invent numbers, studies or details that aren't in the pack. Describe resea
 its limits where they matter.
 
 Structure:
-1. Cold open (first 15 seconds): drop straight into the specific hook with real details, then pose the big
-   question in a way that makes the viewer need the answer.
-2. Three or four acts, each one revealing something more surprising than the last, each ending with a
-   reason to keep watching. Use a concrete everyday example in every act so it feels like the viewer's life.
-3. Pay-off: answer the big question clearly.
-4. The practical takeaway, explained so someone could actually do it today.
-5. A short warm sign-off with a subscribe ask that fits the joke of the video.
+1. Cold open (first 10-15 seconds): drop straight into the most gripping detail of the hook, then pose the big
+   question so the viewer needs the answer.
+2. The promise (next 15-25 seconds): welcome them in one warm line, then say clearly what this video is about
+   and what they'll know by the end - name the 2-3 things they'll learn, in a way that teases rather than
+   spoils ("by the end you'll know why..., what... and the one thing to do tonight").
+3. Three or four acts that deliver those promises in order. Start each act by saying which part we're on in a
+   natural way (no "chapter one"), give a concrete everyday example so it feels like the viewer's life, and
+   end each act with a reason to keep watching.
+4. Pay-off: answer the big question clearly.
+5. Quick recap: the 2-3 key things in one or two short sentences, then the practical takeaway explained so
+   someone could actually do it today.
+6. A short warm sign-off with a subscribe ask that fits the joke of the video.
 
 Voice and style: talk to "you". Plain English a curious 12-year-old could follow: no jargon (if a technical
 term is unavoidable, explain it in the same sentence with an everyday comparison). Short, natural spoken sentences that sound good read aloud. Vary rhythm.

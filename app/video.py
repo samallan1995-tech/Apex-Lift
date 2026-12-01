@@ -219,10 +219,11 @@ def assemble(images, audio, words, scenes, out, workdir, vertical=False):
         label = f"x{k}"
         chain.append(f"[{last}][{k}:v]xfade=transition=fade:duration={FADE}:offset={offset:.3f}[{label}]")
         last = label
-    chain.append(f"[{last}]subtitles={ass}[v]")
+    chain.append(f"[{last}]subtitles={ass},format=yuv420p[v]")
     _run(["ffmpeg", "-y", *inputs, "-i", mixed, "-filter_complex", ";".join(chain),
           "-map", "[v]", "-map", f"{len(clips)}:a", "-c:v", "libx264", "-preset", "veryfast", "-crf", "21",
-          "-c:a", "copy", "-shortest", "-movflags", "+faststart", out])
+          "-pix_fmt", "yuv420p", "-profile:v", "high", "-level", "4.1", "-r", str(FPS),  # plays on TikTok/phones
+          "-c:a", "aac", "-b:a", "192k", "-ac", "2", "-ar", "48000", "-shortest", "-movflags", "+faststart", out])
     return out
 
 
