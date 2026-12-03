@@ -71,7 +71,12 @@ def research():
     avoid = "Already made or suggested recently - don't repeat these or their subjects: " + "; ".join(seen) if seen else ""
     out = ai.ask(prompts.RESEARCH.format(brief=prompts.CHANNEL_BRIEF, avoid=avoid),
                  "Find this week's ideas.", search=True)
-    for idea in out["ideas"][:8]:
+    banned = ("elect", "vote", "voter", "party", "parties", "politic", "government", "minister", "president",
+              "labour", "tory", "reform uk", "vox", "trump", "immigra", "migrant", "religio", "war ", "left-wing",
+              "right-wing", "far-right", "far right", "woke", "gender")
+    ideas = [i for i in out["ideas"] if not any(b in (i.get("title", "") + " " + i.get("hook", "")).lower()
+                                                  for b in banned)]
+    for idea in ideas[:8]:
         iid = uuid.uuid4().hex[:8]
         state["ideas"][iid] = idea
         state.setdefault("suggested", []).append(idea["title"])
@@ -360,7 +365,7 @@ def send_for_approval(jid, s, warnings, proof):
         tg("sendDocument", chat_id=state["owner"], files={"document": ("script.txt", f, "text/plain")},
            caption=f"📝 Script ready: {s['titles'][0]}\nOpen it, read it (about 5 min), then choose below.")
     words = words_in(s)
-    msg = (f"📏 About {words} words ≈ {words / 150:.1f} minutes.\n"
+    msg = (f"✍️ Written by: {ai.writer_note or 'Grok'}\n📏 About {words} words ≈ {words / 150:.1f} minutes.\n"
            f"🔎 Fact proof: {verified} claims matched word-for-word to their source pages.")
     if reworded:
         msg += f"\n\n✏️ Reworded to match the sources ({len(reworded)}):\n" + "\n".join(reworded[:5])
@@ -392,7 +397,12 @@ def make_video(jid):
                           "or call NHS 111. Nothing in this video is financial advice.")
     thumb_src = os.path.join(workdir, "thumb_src.jpg")
     with open(thumb_src, "wb") as f:
-        f.write(picture({"image_prompt": s["thumbnail_prompt"], "mascot": True}, "16:9", host))
+        f.write(picture({"image_prompt": "YouTube thumbnail composition: the host big and close-up in the RIGHT half "
+                                         "of the frame, head and shoulders filling it, with a huge exaggerated "
+                                         "expression (shock, awe or delight), plus ONE bold, instantly readable "
+                                         "object or scene that sells the idea. Left half simple and uncluttered. "
+                                         "Bright saturated colours, strong lighting, high contrast. "
+                                         + s["thumbnail_prompt"], "mascot": True}, "16:9", host))
     thumb = video.thumbnail(thumb_src, s["thumbnail_text"], os.path.join(workdir, "thumb.jpg"))
     short_mp4 = build(s["short"]["scenes"], workdir, "short", vertical=True, host=host)
 

@@ -54,7 +54,9 @@ must be questions lots of people genuinely search for (check with search). Sprea
 body, behaviour, money, space/nature/the world, history of human habits. Titles should make people NEED to click.
 A good idea has: a concrete, specific hook (names, numbers, a real moment); a surprising answer backed by
 peer-reviewed research; a practical takeaway. Reject vague or forced ideas.
-Avoid: diagnosing conditions, medication, self-harm or suicide, eating disorders, politics, tragedies,
+NEVER suggest anything about politics, elections, political parties or politicians, government policy
+debates, immigration, religion, wars or culture-war issues - even if it is trending. Also avoid: diagnosing
+conditions, medication, self-harm or suicide, eating disorders, tragedies,
 mocking private people, specific investment or crypto tips, get-rich-quick claims. {avoid}
 Return ONLY JSON: {{"ideas": [{{"title": "...", "type": "format name", "hook": "the specific opening",
 "why_now": "evidence people care: the trend or what people search", "angle": "the research answer in one line",
@@ -97,7 +99,11 @@ Structure:
 4. Pay-off: answer the big question clearly.
 5. Quick recap: the 2-3 key things in one or two short sentences, then the practical takeaway explained so
    someone could actually do it today.
-6. A short warm sign-off with a subscribe ask that fits the joke of the video.
+6. A short warm sign-off: ask a question for the comments, and a subscribe ask that fits the joke of the video.
+Channel moments (required, said naturally in the narrator's voice): in the promise section one line like
+"Welcome to The Resilient Mind, where we..." (vary it); about halfway, one quick light-hearted line asking
+them to subscribe if they're enjoying it; and the sign-off above.
+Hook the viewer: the first sentence must be the most surprising, specific thing in the whole video.
 
 Voice and style: talk to "you". Plain English a curious 12-year-old could follow: no jargon (if a technical
 term is unavoidable, explain it in the same sentence with an everyday comparison). Short, natural spoken sentences that sound good read aloud. Vary rhythm.
@@ -131,7 +137,7 @@ with the most surprising fact in the first sentence and lands one good joke.
 
 Return ONLY JSON:
 {{"titles": ["3 options, max 60 characters, specific and curiosity-driven, never misleading"],
- "thumbnail_text": "2-4 punchy words", "thumbnail_prompt": "one bold, simple, funny image with the cartoon host reacting big",
+ "thumbnail_text": "2-3 huge punchy words that create curiosity (not the title)", "thumbnail_prompt": "one bold, simple, funny image with the cartoon host reacting big",
  "description": "2-3 sentence summary", "tags": ["8-12 tags"],
  "scenes": [{{"narration": "...", "facts": ["F1"], "visual": "image", "image_prompt": "...", "diagram": null,
              "mascot": true, "onscreen": "", "chapter": "Intro"}}],
@@ -153,6 +159,9 @@ SCRIPT:
 POLISH = """You are the editor. Read this whole script aloud in your head and improve it:
 - every sentence must follow logically from the previous one; fix anything confusing or clunky
 - replace jargon with plain everyday words (a curious 12-year-old must follow every line)
+- make sure the "Welcome to The Resilient Mind" line, the mid-video subscribe nudge and the comment question +
+  subscribe sign-off are all there; add them if missing
+- every 2-3 lines needs either a surprising detail, a joke or a question - cut anything dull or academic
 - cut repetition; sharpen jokes that fall flat, remove ones that don't fit; keep it warm and witty
 - the narration must never mention or name the cartoon host
 - keep every fact exactly as supported by the FACT PACK and keep the "facts" ids on each scene

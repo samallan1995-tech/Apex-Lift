@@ -177,9 +177,14 @@ def video_clip(prompt, image_bytes, seconds=6, aspect="16:9"):
     return None
 
 
+writer_note = ""
+
+
 def write(prompt, user="Write it."):
     """The writing/editing steps. Uses Claude if ANTHROPIC_API_KEY is set (much better writing), else Grok."""
+    global writer_note
     key = os.getenv("ANTHROPIC_API_KEY")
+    writer_note = "Grok (no Claude key set)"
     if key:
         try:
             r = requests.post("https://api.anthropic.com/v1/messages", timeout=900,
@@ -188,8 +193,11 @@ def write(prompt, user="Write it."):
                               json={"model": os.getenv("WRITER_MODEL", "claude-sonnet-5-5"), "max_tokens": 16000,
                                     "system": prompt, "messages": [{"role": "user", "content": user}]})
             if r.ok:
+                writer_note = "Claude"
                 return _json("".join(b.get("text", "") for b in r.json().get("content", [])))
             print(f"[ai] Claude writer failed {r.status_code}: {r.text[:200]} - using Grok")
+            writer_note = f"Grok – your Claude key didn't work ({r.status_code}: {r.text[:120]})"
         except Exception as e:
             print(f"[ai] Claude writer error {e} - using Grok")
+            writer_note = f"Grok – Claude error ({str(e)[:100]})"
     return ask(prompt, user, search=False)

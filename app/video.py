@@ -228,20 +228,30 @@ def assemble(images, audio, words, scenes, out, workdir, vertical=False):
 
 
 def thumbnail(img_path, text, out):
-    """1280x720 thumbnail: darkened picture + huge yellow/white words with black outline."""
+    """1280x720 click-worthy thumbnail: picture stays bright, dark fade on the left only, 2-3 huge words there."""
     im = Image.open(img_path).convert("RGB")
     scale = max(1280 / im.width, 720 / im.height)
     im = im.resize((int(im.width * scale) + 1, int(im.height * scale) + 1))
     left, top = (im.width - 1280) // 2, (im.height - 720) // 2
-    im = ImageEnhance.Brightness(im.crop((left, top, left + 1280, top + 720))).enhance(0.7)
+    im = ImageEnhance.Contrast(im.crop((left, top, left + 1280, top + 720))).enhance(1.15)
+    im = ImageEnhance.Color(im).enhance(1.25)
+    shade = Image.new("L", (1280, 720))
+    sd = ImageDraw.Draw(shade)
+    for x in range(1280):  # dark on the left, clear by the middle
+        sd.line([(x, 0), (x, 720)], fill=int(max(0, 200 * (1 - x / 680))))
+    im = Image.composite(Image.new("RGB", (1280, 720), (10, 14, 30)), im, shade)
     draw = ImageDraw.Draw(im)
-    lines = textwrap.wrap(text.upper(), width=12)[:3]
-    size = 150 if len(lines) == 1 else 120 if len(lines) == 2 else 100
+    words = text.upper().split()[:4]
+    lines = [" ".join(words[i:i + 2]) for i in range(0, len(words), 2)]
+    size = 170
+    while size > 70 and max(draw.textlength(l, font=ImageFont.truetype(FONT, size)) for l in lines) > 600:
+        size -= 8
     font = ImageFont.truetype(FONT, size)
-    y = 360 - (len(lines) * size * 1.1) / 2
+    y = 360 - (len(lines) * size * 1.05) / 2
     for n, line in enumerate(lines):
-        draw.text((60, y), line, font=font, fill=(255, 221, 0) if n == 0 else (255, 255, 255),
-                  stroke_width=10, stroke_fill=(0, 0, 0))
-        y += size * 1.1
-    im.save(out, "JPEG", quality=90)
+        draw.text((50 + 8, y + 8), line, font=font, fill=(0, 0, 0))
+        draw.text((50, y), line, font=font, fill=(255, 214, 0) if n == 0 else (255, 255, 255),
+                  stroke_width=9, stroke_fill=(0, 0, 0))
+        y += size * 1.05
+    im.save(out, "JPEG", quality=92)
     return out
