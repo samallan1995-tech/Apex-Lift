@@ -2,6 +2,7 @@
 import glob
 import http.server
 import json
+import subprocess
 import os
 import secrets
 import shutil
@@ -117,7 +118,11 @@ def picture(sc, aspect, host=prompts.LEAD):
     return ai.image(prompt, aspect)
 
 
-def make_images(scenes, workdir, aspect, tag, host=prompts.LEAD):
+def clip_price():  # US$ per second of AI video
+    return float(os.getenv("VIDEO_PRICE", "0.07"))
+
+
+def make_images(scenes, workdir, aspect, tag, host=prompts.LEAD, lengths=None):
     mascot_ref(host)  # make sure the host exists before the parallel picture-making starts
 
     def one(i):
@@ -144,6 +149,30 @@ def make_images(scenes, workdir, aspect, tag, host=prompts.LEAD):
         return p
     with ThreadPoolExecutor(4) as ex:
         paths = list(ex.map(one, range(len(scenes))))
+    if lengths and shorts_mode():  # every picture becomes a moving clip, as long as its line is spoken
+        def animate(i):
+            if not paths[i].endswith(".jpg"):
+                return
+            sc = scenes[i]
+            secs = max(3, min(10, int(lengths[i] + 1.5)))
+            with open(paths[i], "rb") as f:
+                mp4 = ai.video_clip(f"{sc.get('motion') or 'Lively natural motion'}. Smooth, expressive 2D cartoon "
+                                    f"animation in the exact style of the image, no text appears.", f.read(),
+                                    seconds=secs, aspect=aspect)
+            if mp4:
+                clip = paths[i][:-4] + ".mp4"
+                with open(clip, "wb") as f:
+                    f.write(mp4)
+                ok = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                     clip], capture_output=True, text=True)
+                if ok.returncode == 0 and ok.stdout.strip():  # only use clips that actually play
+                    paths[i] = clip
+        with ThreadPoolExecutor(4) as ex:
+            list(ex.map(animate, range(len(scenes))))
+        still = sum(p.endswith(".jpg") for p in paths)
+        if still:
+            say(f"⚠️ {still} scene(s) couldn't be animated, so they use a moving still instead.")
+        return paths
     n_clips = int(os.getenv("VIDEO_CLIPS", "0"))
     if n_clips and tag == "long":  # optional real movement at the key moments
         picks = [i for i, sc in enumerate(scenes) if (sc.get("onscreen") or sc.get("mascot"))
@@ -205,7 +234,9 @@ def build(scenes, workdir, tag, vertical, host=prompts.LEAD):
     audio = os.path.join(workdir, f"{tag}.mp3")
     with open(audio, "wb") as f:
         f.write(mp3)
-    imgs = make_images(scenes, workdir, "9:16" if vertical else "16:9", tag, host)
+    total = float(words[-1][2]) if words else 0
+    lengths = [d for _, d in video.scene_times(scenes, words, total)]
+    imgs = make_images(scenes, workdir, "9:16" if vertical else "16:9", tag, host, lengths)
     out = os.path.join(workdir, f"{tag}.mp4")
     video.assemble(imgs, audio, words, scenes, out, workdir, vertical)
     total = float(words[-1][2]) if words else 0
@@ -262,6 +293,10 @@ def verify_claims(scenes, label):
     return report
 
 
+def shorts_mode():
+    return os.getenv("FORMAT", "shorts").lower().startswith("short")
+
+
 def words_in(s):
     return sum(len(sc.get("narration", "").split()) for sc in s.get("scenes", []))
 
@@ -298,15 +333,19 @@ def write_script(topic, jid=None, notes=None):
     jid = jid or uuid.uuid4().hex[:8]
     workdir = os.path.join(DATA, "jobs", jid)
     os.makedirs(workdir, exist_ok=True)
+    shorts = shorts_mode()
     mins = int(os.getenv("LONG_MINUTES", "8"))
-    target, need = mins * 150, int(mins * 150 * 0.85)
+    target, need = (140, 115) if shorts else (mins * 150, int(mins * 150 * 0.85))
     rules = dict(minutes=mins, words=target, min_words=need, brief=prompts.CHANNEL_BRIEF, scenes=mins * 5)
+    tmpl = prompts.WRITE_SHORT if shorts else prompts.WRITE
+    if shorts:
+        rules.pop("minutes"), rules.pop("scenes")
     if notes:
         with open(os.path.join(workdir, "script.json")) as f:
             saved = json.load(f)
         pack, old = saved["pack"], saved["script"]
         say("✏️ Rewriting with your notes…")
-        s = ai.write(prompts.WRITE.format(pack=json.dumps(pack, indent=1), **rules),
+        s = ai.write(tmpl.format(pack=json.dumps(pack, indent=1), **rules),
                      "Here is the current script:\n" + json.dumps(old) + "\n\nRewrite it following the channel "
                      "owner's notes, keeping everything else that works:\n" + notes)
     else:
@@ -315,24 +354,29 @@ def write_script(topic, jid=None, notes=None):
         pack["facts"] = [f for f in pack.get("facts", []) if sources.trusted((f.get("source") or {}).get("url", ""))]
         if pack.get("hook"):
             pack["facts"].append({"id": "H", "fact": pack["hook"].get("text", ""), "source": pack["hook"].get("source")})
-        s = ai.write(prompts.WRITE.format(pack=json.dumps(pack, indent=1), **rules))
+        s = ai.write(tmpl.format(pack=json.dumps(pack, indent=1), **rules))
     pj = json.dumps(pack, indent=1)
     for _ in range(2):  # AI writers write short: send it back until it's long enough
         if words_in(s) >= need:
             break
         s = ai.write(prompts.EXPAND.format(have=words_in(s), need=need, target=target, pack=pj, script=json.dumps(s)))
-    polished = ai.write(prompts.POLISH.format(need=need, pack=pj, script=json.dumps(s)))
-    if words_in(polished) >= min(words_in(s), need) * 0.95 and polished.get("scenes"):
-        s = polished
+    if not shorts:
+        polished = ai.write(prompts.POLISH.format(need=need, pack=pj, script=json.dumps(s)))
+        if words_in(polished) >= min(words_in(s), need) * 0.95 and polished.get("scenes"):
+            s = polished
+    else:
+        s.setdefault("short", {"title": (s.get("titles") or [topic])[0], "scenes": []})
+        s.setdefault("thumbnail_text", ""), s.setdefault("thumbnail_prompt", "")
     for sc in s["scenes"] + s["short"]["scenes"]:
         sc.setdefault("onscreen", "")
         sc["mascot"] = bool(sc.get("mascot"))
     attach_sources(s["scenes"], pack)
     attach_sources(s["short"]["scenes"], pack)
+    label = "Short" if shorts else "long video"
     hooks = {x["url"] for sc in s["scenes"] + s["short"]["scenes"] for x in sc["sources"] if x.get("hook")}
-    warnings = verify_sources(s["scenes"], "long video", hooks) + verify_sources(s["short"]["scenes"], "Short", hooks)
-    proof = [verify_claims(s["scenes"], "long video"), verify_claims(s["short"]["scenes"], "Short")]
-    for w in scan_unsourced(s["scenes"], "long video") + scan_unsourced(s["short"]["scenes"], "Short"):
+    warnings = verify_sources(s["scenes"], label, hooks) + verify_sources(s["short"]["scenes"], "Short", hooks)
+    proof = [verify_claims(s["scenes"], label), verify_claims(s["short"]["scenes"], "Short")]
+    for w in scan_unsourced(s["scenes"], label) + scan_unsourced(s["short"]["scenes"], "Short"):
         if not any(w.split(" – ")[0].split(":")[0] in x for x in warnings):
             warnings.append(w)
     with open(os.path.join(workdir, "script.json"), "w") as f:
@@ -346,14 +390,18 @@ def write_script(topic, jid=None, notes=None):
 
 
 def send_for_approval(jid, s, warnings, proof):
-    lines = [f"TITLE IDEAS: " + " | ".join(s["titles"]), f"HOST: {s.get('host')}", "", "=== LONG VIDEO ==="]
+    lines = [f"TITLE IDEAS: " + " | ".join(s["titles"]), "", "=== ANIMATED SHORT ===" if shorts_mode()
+             else "=== LONG VIDEO ==="]
     for n, sc in enumerate(s["scenes"], 1):
         kind = "DIAGRAM" if sc.get("visual") == "diagram" else ("HOST" if sc.get("mascot") else "picture")
         lines.append(f"[{n}] ({kind}) {sc['narration']}")
+        if sc.get("motion"):
+            lines.append(f"      moves: {sc['motion']}")
         for x in sc.get("sources") or []:
             lines.append(f"      source: {x.get('title', '')} {x['url']}")
-    lines += ["", "=== SHORT: " + s["short"]["title"] + " ==="]
-    lines += [f"[{n}] {sc['narration']}" for n, sc in enumerate(s["short"]["scenes"], 1)]
+    if s["short"]["scenes"]:
+        lines += ["", "=== SHORT: " + s["short"]["title"] + " ==="]
+        lines += [f"[{n}] {sc['narration']}" for n, sc in enumerate(s["short"]["scenes"], 1)]
     path = os.path.join(DATA, "jobs", jid, "script.txt")
     with open(path, "w") as f:
         f.write("\n".join(lines))
@@ -363,9 +411,12 @@ def send_for_approval(jid, s, warnings, proof):
     unreadable = [x for p in proof for x in p["unreadable"]]
     with open(path, "rb") as f:
         tg("sendDocument", chat_id=state["owner"], files={"document": ("script.txt", f, "text/plain")},
-           caption=f"📝 Script ready: {s['titles'][0]}\nOpen it, read it (about 5 min), then choose below.")
+           caption=f"📝 Script ready: {s['titles'][0]}\nOpen it, read it, then choose below.")
     words = words_in(s)
-    msg = (f"✍️ Written by: {ai.writer_note or 'Grok'}\n📏 About {words} words ≈ {words / 150:.1f} minutes.\n"
+    secs = words / 2.5
+    fmt = (f"📱 Animated Short, about {secs:.0f} seconds (≈ £{secs * clip_price() * 0.8:.2f} of AI video)"
+           if shorts_mode() else f"📏 About {words} words ≈ {words / 150:.1f} minutes.")
+    msg = (f"✍️ Written by: {ai.writer_note or 'Grok'}\n{fmt}\n"
            f"🔎 Fact proof: {verified} claims matched word-for-word to their source pages.")
     if reworded:
         msg += f"\n\n✏️ Reworded to match the sources ({len(reworded)}):\n" + "\n".join(reworded[:5])
@@ -387,6 +438,8 @@ def make_video(jid):
     issues = ""
     say(f"🏭 Making the video: {s['titles'][0]}\nThis takes 15–40 minutes.")
     host = next((n for n in prompts.CREW if n.lower() in str(s.get("host", "")).lower()), prompts.LEAD)
+    if shorts_mode():
+        return make_short_only(jid, workdir, s, topic, host)
     long_mp4 = build(s["scenes"], workdir, "long", vertical=False, host=host)
     chap = chapters(s["scenes"], *build.last)
     src = sources.source_list(s["scenes"], s["short"]["scenes"])
@@ -453,6 +506,32 @@ def make_video(jid):
             kw["reply_markup"] = buttons
         tg("sendVideo", files={"video": ("short.mp4", f, "video/mp4")}, **kw)
     say(caption)
+
+
+def make_short_only(jid, workdir, s, topic, host):
+    """Shorts-first: one fully animated vertical video, sent straight to you with its caption."""
+    mp4 = build(s["scenes"], workdir, "short", vertical=True, host=host)
+    for junk in glob.glob(os.path.join(workdir, "*_clip*.mp4")) + glob.glob(os.path.join(workdir, "short0*.*")):
+        os.remove(junk)
+    state["made"].append(topic)
+    state.get("drafts", {}).pop(jid, None)
+    save(state)
+    src = sources.source_list(s["scenes"], [])
+    tags = " ".join("#" + t.replace(" ", "") for t in s.get("tags", [])[:5])
+    size = os.path.getsize(mp4)
+    if size < 49_000_000:
+        with open(mp4, "rb") as f:
+            tg("sendVideo", files={"video": ("short.mp4", f, "video/mp4")}, chat_id=state["owner"],
+               supports_streaming="true", caption="📱 Your Short is ready – save it and post to TikTok + YouTube Shorts.")
+    else:
+        say(f"📱 Your Short is ready: {link(jid, 'short.mp4')}")
+    say("Title options:\n" + "\n".join(f"{n + 1}. {t}" for n, t in enumerate(s.get("titles", []))))
+    say(f"{s['titles'][0]}\n\n{s.get('description', '')}\n\n{tags}")
+    if src:
+        say("📚 Sources (paste into the YouTube description):\n" + "\n".join(src))
+    if ai.voice_note:
+        say("🎙 " + ai.voice_note)
+        ai.voice_note = None
 
 
 # ---------- download links for big files (Telegram bots can't send files over 50MB) ----------
@@ -597,7 +676,7 @@ def handle_message(msg):
 
 
 KEYS = ["XAI_API_KEY", "ELEVENLABS_API_KEY", "UPLOAD_POST_API_KEY", "UPLOAD_POST_USER", "ELEVENLABS_VOICE_ID",
-        "LONG_MINUTES", "MUSIC_VOLUME", "VIDEO_CLIPS", "SCRIPT_APPROVAL", "HOST_LOOK",
+        "LONG_MINUTES", "MUSIC_VOLUME", "VIDEO_CLIPS", "SCRIPT_APPROVAL", "HOST_LOOK", "FORMAT",
         "ANTHROPIC_API_KEY"]
 
 

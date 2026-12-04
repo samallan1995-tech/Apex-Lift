@@ -146,6 +146,45 @@ Return ONLY JSON:
 FACT PACK:
 {pack}"""
 
+WRITE_SHORT = """You are a top short-form video writer (think the best science Shorts and TikToks: instant hook,
+fast, funny, satisfying). Write ONE vertical Short of 45-60 seconds: {words} words of narration (no fewer than
+{min_words}).
+{brief}
+
+Use ONLY the facts in the FACT PACK below for anything factual; list the fact ids a scene uses in "facts".
+Never invent numbers or details.
+
+Rules:
+- Line 1 (first 2 seconds) is the single most jaw-dropping, specific thing in the pack, in under 12 words.
+  No greeting, no "did you know", no setup.
+- Then build fast: each scene reveals something new and more surprising. Plain English, short punchy spoken
+  sentences, talk to "you". At least two genuinely clever dry British jokes, never mocking people or groups.
+- Final scene: the pay-off or one thing to try, then a quick "Follow The Resilient Mind for more" said in a
+  fun way that fits the video, ideally looping back to the opening line so it rewatches naturally.
+- Never mention or name the cartoon host. No meta labels like "plot twist" or "fun fact".
+- Money topics: general education only, never what to buy, sell or invest in.
+
+Scenes: 7-10 scenes, each 1-2 short sentences (about 5-7 seconds spoken). Every scene becomes a MOVING
+animated clip, so for each give:
+- "image_prompt": one vivid, specific, cinematic first frame in a real setting with a full background that
+  acts out the line (the host in about half the scenes, including the first, with a big clear expression).
+  Describe only things and actions, never writing, labels or numbers.
+- "motion": what moves in the clip, in one sentence - the character's action plus a camera move
+  (e.g. "he leaps back as the alarm explodes into confetti, camera pushes in fast").
+- "mascot": true if the host is in it.
+- "onscreen": a punchy 2-4 word caption for about half the scenes, else "".
+- "visual": "image" (or "diagram" for at most one scene with a striking number from the pack, using
+  {{"type": "stat", "value": "<number>", "label": "max 8 words"}}).
+
+Return ONLY JSON:
+{{"titles": ["3 options, max 60 characters, curiosity-driven, never misleading"],
+ "description": "2 sentences, then a question for the comments", "tags": ["8-12 tags"],
+ "scenes": [{{"narration": "...", "facts": ["F1"], "visual": "image", "image_prompt": "...", "motion": "...",
+             "diagram": null, "mascot": true, "onscreen": ""}}]}}
+
+FACT PACK:
+{pack}"""
+
 EXPAND = """This script is {have} words but must be at least {need} words. Expand it to about {target} words by
 deepening the acts with more facts from the FACT PACK, richer everyday examples and a little more wit -
 never padding or repetition. Keep everything good, keep the same JSON format and rules, keep fact ids.
