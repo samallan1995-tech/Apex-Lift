@@ -83,10 +83,11 @@ def research():
         state.setdefault("suggested", []).append(idea["title"])
         say(f"💡 [{idea.get('type', 'idea')}] {idea['title']}\n\nHook: {idea.get('hook', '')}\nWhy now: {idea.get('why_now', '')}"
             f"\nInterest: {idea.get('interest', '?')}",
-            [[{"text": "✅ Make this", "callback_data": f"mk:{iid}"}]])
+            [[{"text": "📱 Animated Short", "callback_data": f"mk:{iid}"},
+              {"text": "🎬 Long video", "callback_data": f"ml:{iid}"}]])
     state["last_research"] = datetime.now(TZ).date().isoformat()
     save(state)
-    say("Tap ✅ on the ones you like (2–3 a week is plenty). Or send /make <your own topic>.")
+    say("Tap 📱 or 🎬 on the ones you like. Or send /make <topic> for a Short, /long <topic> for a long video.")
 
 
 # ---------- making one video ----------
@@ -293,8 +294,11 @@ def verify_claims(scenes, label):
     return report
 
 
+JOB = {"format": None}  # the format of the job being worked on right now
+
+
 def shorts_mode():
-    return os.getenv("FORMAT", "shorts").lower().startswith("short")
+    return (JOB["format"] or os.getenv("FORMAT", "shorts")).lower().startswith("short")
 
 
 def words_in(s):
@@ -328,11 +332,15 @@ def scan_unsourced(scenes, label):
     return [f"• {label}, scene {i + 1}: no source for this claim – \"{scenes[i]['narration'][:100]}\"" for i in hits]
 
 
-def write_script(topic, jid=None, notes=None):
+def write_script(topic, jid=None, notes=None, fmt=None):
     """Stage 1: research a fact pack, write, lengthen, polish, prove every fact, then send it for your OK."""
     jid = jid or uuid.uuid4().hex[:8]
     workdir = os.path.join(DATA, "jobs", jid)
     os.makedirs(workdir, exist_ok=True)
+    if notes:
+        with open(os.path.join(workdir, "script.json")) as f:
+            fmt = json.load(f).get("format")
+    JOB["format"] = fmt or ("short" if shorts_mode() else "long")
     shorts = shorts_mode()
     mins = int(os.getenv("LONG_MINUTES", "8"))
     target, need = (140, 115) if shorts else (mins * 150, int(mins * 150 * 0.85))
@@ -380,7 +388,7 @@ def write_script(topic, jid=None, notes=None):
         if not any(w.split(" – ")[0].split(":")[0] in x for x in warnings):
             warnings.append(w)
     with open(os.path.join(workdir, "script.json"), "w") as f:
-        json.dump({"topic": topic, "pack": pack, "script": s, "warnings": warnings, "proof": proof,
+        json.dump({"topic": topic, "format": JOB["format"], "pack": pack, "script": s, "warnings": warnings, "proof": proof,
                    "words": words_in(s)}, f, indent=1)
     state.setdefault("drafts", {})[jid] = topic
     save(state)
@@ -435,6 +443,7 @@ def make_video(jid):
     with open(os.path.join(workdir, "script.json")) as f:
         saved = json.load(f)
     s, topic = saved["script"], saved["topic"]
+    JOB["format"] = saved.get("format")
     issues = ""
     say(f"🏭 Making the video: {s['titles'][0]}\nThis takes 15–40 minutes.")
     host = next((n for n in prompts.CREW if n.lower() in str(s.get("host", "")).lower()), prompts.LEAD)
@@ -666,11 +675,14 @@ def handle_message(msg):
     if text.startswith("/ideas"):
         threading.Thread(target=safe, args=(research,), daemon=True).start()
     elif text.startswith("/make "):
-        jobs.put(text[6:].strip())
-        say(f"Queued. Videos waiting: {jobs.qsize()}")
+        jobs.put(("script", text[6:].strip(), None, None, "short"))
+        say(f"Queued as an animated Short. Videos waiting: {jobs.qsize()}")
+    elif text.startswith("/long "):
+        jobs.put(("script", text[6:].strip(), None, None, "long"))
+        say(f"Queued as a long video. Videos waiting: {jobs.qsize()}")
     else:
         say("Commands:\n/ideas – find new ideas now (also runs every Monday 7am)\n"
-            "/make <topic> – make a video on your own topic\n/brand – profile picture + banner with your host\n"
+            "/make <topic> – animated Short on your own topic\n/long <topic> – long video on your own topic\n/brand – profile picture + banner with your host\n"
             "/crew – see your host\n/mascot – redesign your host\n/music – background music (send MP3s to add)\n"
             "/set NAME value – save a key\n/keys – see which keys are saved")
 
@@ -692,11 +704,13 @@ def handle_tap(cb):
     if cb["message"]["chat"]["id"] != state["owner"]:
         return
     kind, key = cb["data"].split(":", 1)
-    if kind == "mk" and key in state["ideas"]:
+    if kind in ("mk", "ml") and key in state["ideas"]:
         idea = state["ideas"].pop(key)
         save(state)
-        jobs.put(f"{idea['title']} (hook: {idea.get('hook', '')}; context: {idea.get('why_now', '')})")
-        say(f"👍 Queued: {idea['title']}")
+        fmt = "short" if kind == "mk" else "long"
+        jobs.put(("script", f"{idea['title']} (hook: {idea.get('hook', '')}; context: {idea.get('why_now', '')})",
+                  None, None, fmt))
+        say(f"👍 Queued ({'animated Short' if fmt == 'short' else 'long video'}): {idea['title']}")
     elif kind == "ap" and key in state.get("drafts", {}):
         jobs.put(("make", key))
         say("👍 Approved – making the video now.")

@@ -178,6 +178,9 @@ def mix_audio(voice, out, total, cuts=(), workdir="/tmp"):
     return out
 
 
+TRANSITIONS = ["smoothleft", "dissolve", "smoothup", "circleopen", "smoothright", "fade", "zoomin", "smoothdown"]
+
+
 def assemble(images, audio, words, scenes, out, workdir, vertical=False):
     """images[i] is the picture for scenes[i]. Each picture moves, pictures cross-fade, music underneath."""
     w, h = (1080, 1920) if vertical else (1920, 1080)
@@ -217,7 +220,10 @@ def assemble(images, audio, words, scenes, out, workdir, vertical=False):
     for k in range(1, len(clips)):
         offset += durs[k - 1]
         label = f"x{k}"
-        chain.append(f"[{last}][{k}:v]xfade=transition=fade:duration={FADE}:offset={offset:.3f}[{label}]")
+        trans = TRANSITIONS[k % len(TRANSITIONS)]
+        if k < len(scenes) and scenes[k].get("chapter"):  # a new section gets a bolder move
+            trans = "slideleft"
+        chain.append(f"[{last}][{k}:v]xfade=transition={trans}:duration={FADE}:offset={offset:.3f}[{label}]")
         last = label
     chain.append(f"[{last}]subtitles={ass},format=yuv420p[v]")
     _run(["ffmpeg", "-y", *inputs, "-i", mixed, "-filter_complex", ";".join(chain),

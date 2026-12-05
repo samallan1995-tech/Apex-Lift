@@ -116,8 +116,11 @@ groups of people. Never write meta labels like "plot twist", "running gag", "ope
 Visuals: the on-screen star is a cartoon man who plays "you" (the viewer) acting out the story. NEVER
 mention him or name him in the narration. Split the narration into scenes of 1-3 sentences ({scenes} or so).
 For each scene choose:
-- "visual": "image" with "image_prompt": one clear, specific, funny picture that acts out the line in a real
-  setting with a full background. Describe only things and actions, never any writing, labels or numbers. If the
+- "visual": "image" with "image_prompt": one clear, specific picture that LITERALLY shows what this
+  line is about - its main subject and action (a line about a goldfish's memory shows a goldfish in a bowl
+  looking puzzled; a line about prices rising shows a shopper staring at a long receipt). Real setting with a
+  full background. Describe only things and actions, never any writing, labels or numbers. Never a generic
+  "person thinking" picture. If the
   host is in it set "mascot": true and give him a clear expression and action. Real scenes with objects
   otherwise. Never real people, brands, logos or recognisable characters.
 - "visual": "diagram" ONLY when the line contains a number, a comparison, steps or brain regions taken from
@@ -201,6 +204,8 @@ POLISH = """You are the editor. Read this whole script aloud in your head and im
 - make sure the "Welcome to The Resilient Mind" line, the mid-video subscribe nudge and the comment question +
   subscribe sign-off are all there; add them if missing
 - every 2-3 lines needs either a surprising detail, a joke or a question - cut anything dull or academic
+- check every image_prompt literally shows the subject and action of its own line; rewrite any that are
+  generic, abstract or about a different line
 - cut repetition; sharpen jokes that fall flat, remove ones that don't fit; keep it warm and witty
 - the narration must never mention or name the cartoon host
 - keep every fact exactly as supported by the FACT PACK and keep the "facts" ids on each scene
