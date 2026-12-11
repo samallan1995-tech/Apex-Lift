@@ -181,23 +181,34 @@ writer_note = ""
 
 
 def write(prompt, user="Write it."):
-    """The writing/editing steps. Uses Claude if ANTHROPIC_API_KEY is set (much better writing), else Grok."""
+    """The writing/editing steps. Uses Claude if ANTHROPIC_API_KEY is set (much better writing), else Grok.
+    Claude hands its answer back through a 'tool', so it always arrives as valid, complete JSON."""
     global writer_note
     key = os.getenv("ANTHROPIC_API_KEY")
     writer_note = "Grok (no Claude key set)"
     if key:
-        try:
-            r = requests.post("https://api.anthropic.com/v1/messages", timeout=900,
-                              headers={"x-api-key": key, "anthropic-version": "2023-06-01",
-                                       "content-type": "application/json"},
-                              json={"model": os.getenv("WRITER_MODEL", "claude-sonnet-5-5"), "max_tokens": 16000,
-                                    "system": prompt, "messages": [{"role": "user", "content": user}]})
-            if r.ok:
-                writer_note = "Claude"
-                return _json("".join(b.get("text", "") for b in r.json().get("content", [])))
-            print(f"[ai] Claude writer failed {r.status_code}: {r.text[:200]} - using Grok")
-            writer_note = f"Grok – your Claude key didn't work ({r.status_code}: {r.text[:120]})"
-        except Exception as e:
-            print(f"[ai] Claude writer error {e} - using Grok")
-            writer_note = f"Grok – Claude error ({str(e)[:100]})"
+        tool = {"name": "submit", "description": "Hand in the finished result as the JSON object the instructions ask for.",
+                "input_schema": {"type": "object", "additionalProperties": True}}
+        for attempt in range(2):
+            try:
+                r = requests.post("https://api.anthropic.com/v1/messages", timeout=900,
+                                  headers={"x-api-key": key, "anthropic-version": "2023-06-01",
+                                           "content-type": "application/json"},
+                                  json={"model": os.getenv("WRITER_MODEL", "claude-sonnet-5-5"), "max_tokens": 20000,
+                                        "system": prompt + "\n\nHand in your answer with the submit tool.",
+                                        "tools": [tool], "tool_choice": {"type": "tool", "name": "submit"},
+                                        "messages": [{"role": "user", "content": user}]})
+                if not r.ok:
+                    print(f"[ai] Claude writer failed {r.status_code}: {r.text[:200]} - using Grok")
+                    writer_note = f"Grok – your Claude key didn't work ({r.status_code}: {r.text[:120]})"
+                    break
+                data = r.json()
+                out = next((b.get("input") for b in data.get("content", []) if b.get("type") == "tool_use"), None)
+                if isinstance(out, dict) and out and data.get("stop_reason") != "max_tokens":
+                    writer_note = "Claude"
+                    return out
+                writer_note = f"Grok – Claude's answer was cut short ({data.get('stop_reason')})"
+            except Exception as e:
+                print(f"[ai] Claude writer error {e}")
+                writer_note = f"Grok – Claude error ({str(e)[:100]})"
     return ask(prompt, user, search=False)
