@@ -120,7 +120,9 @@ For each scene choose:
   line is about - its main subject and action (a line about a goldfish's memory shows a goldfish in a bowl
   looking puzzled; a line about prices rising shows a shopper staring at a long receipt). Real setting with a
   full background. Describe only things and actions, never any writing, labels or numbers. Never a generic
-  "person thinking" picture. If the
+  "person thinking" picture. ALSO give "image_prompts": a list with ONE picture per sentence of the
+  narration (same rules), so the picture changes every few seconds and each sentence's key moment is shown -
+  "image_prompt" is the first of them. If the
   host is in it set "mascot": true and give him a clear expression and action. Real scenes with objects
   otherwise. Never real people, brands, logos or recognisable characters.
 - "visual": "diagram" ONLY when the line contains a number, a comparison, steps or brain regions taken from
@@ -142,8 +144,8 @@ Return ONLY JSON:
 {{"titles": ["3 options, max 60 characters, specific and curiosity-driven, never misleading"],
  "thumbnail_text": "2-3 huge punchy words that create curiosity (not the title)", "thumbnail_prompt": "one bold, simple, funny image with the cartoon host reacting big",
  "description": "2-3 sentence summary", "tags": ["8-12 tags"],
- "scenes": [{{"narration": "...", "facts": ["F1"], "visual": "image", "image_prompt": "...", "diagram": null,
-             "mascot": true, "onscreen": "", "chapter": "Intro"}}],
+ "scenes": [{{"narration": "...", "facts": ["F1"], "visual": "image", "image_prompt": "...",
+             "image_prompts": ["one per sentence"], "diagram": null, "mascot": true, "onscreen": "", "chapter": "Intro"}}],
  "short": {{"title": "max 60 characters", "scenes": [ same format, without "chapter" ]}}}}
 
 FACT PACK:
@@ -204,6 +206,7 @@ POLISH = """You are the editor. Read this whole script aloud in your head and im
 - make sure the "Welcome to The Resilient Mind" line, the mid-video subscribe nudge and the comment question +
   subscribe sign-off are all there; add them if missing
 - every 2-3 lines needs either a surprising detail, a joke or a question - cut anything dull or academic
+- make sure every image scene has "image_prompts" with one picture per sentence
 - check every image_prompt literally shows the subject and action of its own line; rewrite any that are
   generic, abstract or about a different line
 - cut repetition; sharpen jokes that fall flat, remove ones that don't fit; keep it warm and witty

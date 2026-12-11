@@ -150,7 +150,7 @@ def make_images(scenes, workdir, aspect, tag, host=prompts.LEAD, lengths=None):
         return p
     with ThreadPoolExecutor(4) as ex:
         paths = list(ex.map(one, range(len(scenes))))
-    if lengths and shorts_mode():  # every picture becomes a moving clip, as long as its line is spoken
+    if lengths and shorts_mode() and tag == "short":  # every picture becomes a moving clip, as long as its line is spoken
         def animate(i):
             if not paths[i].endswith(".jpg"):
                 return
@@ -229,7 +229,33 @@ def chapters(scenes, words, total):
     return "\n".join(f"{int(t // 60)}:{int(t % 60):02d} {name}" for t, name in keep)
 
 
+def expand_shots(scenes):
+    """Long videos: one picture per sentence, so the picture changes every few seconds on each key moment."""
+    import re
+    out = []
+    for sc in scenes:
+        prompts_ = [p for p in (sc.get("image_prompts") or []) if p]
+        if sc.get("visual") == "diagram" or len(prompts_) < 2:
+            out.append(sc)
+            continue
+        sents = [x for x in re.split(r"(?<=[.!?])\s+", sc["narration"].strip()) if x]
+        n = min(len(prompts_), len(sents))
+        if n < 2:
+            out.append(sc)
+            continue
+        per = len(sents) / n  # spread the sentences over the pictures
+        for k in range(n):
+            part = " ".join(sents[round(k * per):round((k + 1) * per)])
+            sub = dict(sc, narration=part, image_prompt=prompts_[k], image_prompts=None)
+            if k:
+                sub.update(chapter="", onscreen="")
+            out.append(sub)
+    return out
+
+
 def build(scenes, workdir, tag, vertical, host=prompts.LEAD):
+    if not vertical:
+        scenes = expand_shots(scenes)
     text = " ".join(s["narration"].strip() for s in scenes)
     mp3, words = ai.voice(text)
     audio = os.path.join(workdir, f"{tag}.mp3")

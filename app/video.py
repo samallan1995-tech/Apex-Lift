@@ -76,22 +76,22 @@ MUSIC_DIR = os.path.join(os.getenv("DATA_DIR", "/data"), "music")
 
 
 def _motion(i, frames, w, h):
-    """Four kinds of movement, rotated so no two pictures in a row move the same way."""
-    step = 0.15 / frames
+    """Slow, smooth camera moves (eased, no wobble), rotated so no two pictures in a row move the same way."""
+    zr = 0.07  # gentle: 7% over the whole shot
+    ease = f"(0.5-0.5*cos(PI*on/{frames}))"  # starts and ends softly
     kind = i % 4
-    if kind == 0:   # slow zoom in
-        z, x, y = f"min(1+{step}*on,1.15)", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
-    elif kind == 1:  # pan left to right
-        z, x, y = "1.15", f"(iw-iw/zoom)*on/{frames}", "ih/2-(ih/zoom/2)"
-    elif kind == 2:  # slow zoom out
-        z, x, y = f"max(1.15-{step}*on,1)", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
-    else:            # pan right to left
-        z, x, y = "1.15", f"(iw-iw/zoom)*(1-on/{frames})", "ih/2-(ih/zoom/2)"
-    if os.getenv("BOIL", "1") == "1":  # tiny hand-drawn wobble, 8 times a second, like animated line art
-        x = f"({x})+3*sin(floor(on/4)*12.9898)"
-        y = f"({y})+3*sin(floor(on/4)*78.233)"
+    if kind == 0:   # slow push in
+        z, x, y = f"1+{zr}*{ease}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+    elif kind == 1:  # drift left to right
+        z, x, y = f"{1 + zr}", f"(iw-iw/zoom)*{ease}", "ih/2-(ih/zoom/2)"
+    elif kind == 2:  # slow pull out
+        z, x, y = f"{1 + zr}-{zr}*{ease}", "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
+    else:            # drift right to left
+        z, x, y = f"{1 + zr}", f"(iw-iw/zoom)*(1-{ease})", "ih/2-(ih/zoom/2)"
+    up = 3  # work on a 3x bigger copy so the moves land between pixels (no stepping or shake)
     return (f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},"
-            f"scale={w * 2}:{h * 2},zoompan=z='{z}':x='{x}':y='{y}':d={frames}:s={w}x{h}:fps={FPS},format=yuv420p")
+            f"scale={w * up}:{h * up}:flags=bicubic,zoompan=z='{z}':x='{x}':y='{y}':d={frames}:s={w}x{h}:fps={FPS},"
+            f"format=yuv420p")
 
 
 def ambient_bed(path, seconds=32):
